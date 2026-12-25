@@ -3,6 +3,11 @@
 </p>
 <h1 align="center">ElNino Autoloader</h1>
 &nbsp;
+<h1 align="center">
+  <b>WARNING: WRONG PAYLOAD MANAGER!!! this installer secretly installs Payload Manager NG by corgan2222, a third-party
+  fork with its own catalog and self-update. It is NOT PLK's original, as the docs below claim.</b>
+  </h1>
+
 <p align="center">Automatically loads the ElNino jailbreak chain and your elf payloads.<br>Caches and launches <a href="https://github.com/BreadJS/elnino">ElNino</a> offline, on PS5 firmware <b>14.00&ndash;14.42</b>.</p>
 <p align="center"><i>Forked from <a href="https://github.com/itsPLK/ps5-webkit-autoloader">itsPLK/ps5-webkit-autoloader</a>, which also supports the older Wobkot exploit chain on firmware 3.00&ndash;13.60. This fork dropped that entirely to focus on ElNino only.</i></p>
 
