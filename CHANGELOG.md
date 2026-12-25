@@ -2,12 +2,34 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [v1.0] - 2026-12-26
+
+### Added
+* Second, faster ElNino chain: [eymenhuda's fork](https://github.com/eymenhuda/elnino)
+  is now mirrored and cached alongside the stable [BreadJS/Ascend](https://github.com/BreadJS/elnino)
+  one. The homescreen launcher shows two buttons so you can pick which chain to
+  run; both are cached in the same one-time install and both run fully offline.
+  The fork's speed tuning (tightened kernel/spin waits) is kept, but its upstream
+  network payload handoff is replaced with this project's offline POST handoff to
+  the local patched elfldr, and its prebuilt elfldr is replaced with ours. Both
+  chains load the same Payload Manager (ng v0.7.8); the fork's bundled v0.6.6 is
+  dropped.
 
 ### Changed
 * Unsupported-firmware messaging on the installer and homescreen-pointer pages
   now uses [ElNino](https://github.com/BreadJS/elnino) for firmware 14.00-14.40.
   Wobkot has been fully removed; ElNino is the only exploit chain.
+* Page byline is now "by HoLaS"; launcher credits read "BUILT BY Claude + Codex + HoLaS"
+  and add a line crediting eymenhuda for the faster fork.
+
+### Fixed
+* Patched elfldr (POST/OPTIONS handoff on port 9021) is now force-rebuilt on
+  every `make all`, with a build-time guard that fails the build if the
+  resulting binary is missing the handoff headers. A stale committed submodule
+  build output could previously shadow a fresh WSL build and silently ship an
+  unpatched elfldr, which broke the offline Payload Manager auto-load even
+  though the jailbreak itself completed. Submodule build outputs are now
+  gitignored.
 
 ## [v0.9.0] - 2026-12-07
 

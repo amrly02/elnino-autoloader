@@ -13,7 +13,7 @@ function setup(file, options = {}) {
     .replaceAll('[[VERSION_PLACEHOLDER]]', 'test-version')
     .replaceAll('[[APP_DIR_PLACEHOLDER]]', 'test-version');
   const nodes = Object.fromEntries(['status', 'repair', 'progress', 'percent', 'detail', 'progressBar', 'cacheButton', 'logContainer',
-    'cacheCorruptOverlay', 'cancelRepair', 'repairMessage', 'panel', 'actions', 'autoButton']
+    'cacheCorruptOverlay', 'cancelRepair', 'repairMessage', 'panel', 'actions', 'autoButton', 'autoFast']
     .map(key => [key, { hidden: true, className: '', textContent: '', style: {}, focus() {},
       setAttribute(key, value) { this[key] = String(value); },
       removeAttribute(key) { delete this[key]; } }]));
@@ -142,7 +142,7 @@ const runInstaller = options => setup('frontend/installer-page/index.html',
   const button = runInstaller();
   button.nodes.cacheButton.onclick();
   assert.match(button.nodes.status.textContent, /Caching everything/);
-  assert.match(button.nodes.detail.textContent, /ElNino, Payload Manager/);
+  assert.match(button.nodes.detail.textContent, /ElNino chains, Payload Manager/);
 
   // Every firmware ElNino supports caches the same-origin mirror before
   // opening it. The external GitHub Pages URL is intentionally never used at
@@ -285,7 +285,12 @@ const runInstaller = options => setup('frontend/installer-page/index.html',
     assert.equal(pElnino.target(), undefined, fw + ': the launcher waits for a click, it does not auto-redirect');
     assert.equal(pElnino.nodes.actions.hidden, false, fw + ': the launcher button must be shown');
     pElnino.nodes.autoButton.onclick();
-    assert.equal(pElnino.target(), '/elnino/index.html?auto=pldmgr', fw + ': the button must open the cached ElNino copy');
+    assert.equal(pElnino.target(), '/elnino/index.html?auto=pldmgr', fw + ': the stable button must open the cached ElNino copy');
+
+    const pFast = setup('frontend/pointer/index.html', { fw });
+    await flush();
+    pFast.nodes.autoFast.onclick();
+    assert.equal(pFast.target(), '/elnino-fast/index.html?auto=pldmgr', fw + ': the fast button must open the cached fork copy');
   }
 
   // Desktop preview testing via ?fw= query parameter:
@@ -302,6 +307,18 @@ const runInstaller = options => setup('frontend/installer-page/index.html',
   // landing-page request (?auto=pldmgr), never running it unconditionally.
   const elninoMain = fs.readFileSync('third_party/elnino/src/main.js', 'utf8');
   assert(elninoMain.includes('pldmgr'), 'main.js must reference payload manager loading');
+
+  // The faster fork mirror must be offline-adapted the same way: gate the
+  // handoff on ?auto=pldmgr, use the local POST handoff (not the upstream
+  // ?uri= navigation), and carry no cache-busting query string.
+  const fastMain = fs.readFileSync('third_party/elnino-fast/src/main.js', 'utf8');
+  assert(fastMain.includes('auto=pldmgr'), 'fork main.js must gate the handoff on ?auto=pldmgr');
+  assert(fastMain.includes('post_jailbreak_handoff'), 'fork main.js must use the local POST handoff');
+  assert(!fastMain.includes("?uri="), 'fork main.js must not use the upstream ?uri= navigation handoff');
+  assert(!fastMain.includes('String(Date.now())'), 'fork main.js must not cache-bust (breaks AppCache)');
+  const fastHandoff = fs.readFileSync('third_party/elnino-fast/src/post-jailbreak.js', 'utf8');
+  assert(fastHandoff.includes('/elnino/payloads/pldmgr-ng_v0.7.8.elf'),
+    'fork handoff must load the same cached ng Payload Manager as the stable chain');
 
   // 12. The server holds no selection state and gates the manifest per request.
   const httpServer = fs.readFileSync('src/http_server.c', 'utf8');

@@ -32,3 +32,7 @@ __pycache__/
 *.pyc
 *.log
 .for_reference/
+
+# Submodule build outputs (built in WSL; stale Windows copies clobber via rsync)
+third_party/ps5-elfldr/*.o
+third_party/ps5-elfldr/*.elf

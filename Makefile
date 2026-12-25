@@ -28,6 +28,10 @@ REGISTRY := include/file_registry.h include/file_registry.c
 ICONS := assets/icon0.png assets/icon.ico
 INSTALLER_LOGO := frontend/installer-page/logo.svg
 ELNINO_DIR ?= third_party/elnino
+# Second, faster ElNino fork (eymenhuda). Mirrored alongside the stable one so
+# the launcher can offer both. Its upstream ?uri= handoff and prebuilt elfldr
+# are replaced with our offline POST handoff + patched elfldr at build time.
+ELNINO_FAST_DIR ?= third_party/elnino-fast
 
 # Optional cache-repair hardware test builds; use make clean all when changing.
 SIMULATE ?= 0
@@ -71,23 +75,36 @@ $(INSTALLER_LOGO): assets/icon.svg
 # Build the local elfldr variant used by the landing page. It accepts a simple
 # browser POST on port 9021, so the manual Payload Manager button can hand off
 # the cached ELF without loading ElNino or invoking the jailbreak chain.
-build-patched-elfldr: third_party/ps5-elfldr/elfldr-ps5.elf
+# Always force the submodule build. The elfldr Makefile's deps are inside its
+# own tree; left to make here, a stale committed/rsynced elfldr-ps5.elf would
+# be considered up-to-date and ship WITHOUT the socksrv POST/OPTIONS handling
+# patch, which silently breaks the browser handoff.
+.PHONY: build-patched-elfldr force-rebuild-elfldr
+build-patched-elfldr: force-rebuild-elfldr
 	@mkdir -p build/deps
 	cp third_party/ps5-elfldr/elfldr-ps5.elf build/deps/elfldr.elf
+	@python3 -c "import sys; d=open('build/deps/elfldr.elf','rb').read(); sys.exit(0 if d.count(b'POST, OPTIONS') >= 2 else 1)" \
+	  || (echo 'ERROR: built elfldr is missing POST/OPTIONS handoff patch' >&2; exit 1)
 
-third_party/ps5-elfldr/elfldr-ps5.elf:
-	$(MAKE) -C third_party/ps5-elfldr PS5_PAYLOAD_SDK=$(SDK)
+force-rebuild-elfldr:
+	$(MAKE) -C third_party/ps5-elfldr PS5_PAYLOAD_SDK=$(SDK) clean
+	$(MAKE) -C third_party/ps5-elfldr PS5_PAYLOAD_SDK=$(SDK) elfldr-ps5.elf
 
 registry: version build-patched-elfldr $(INSTALLER_LOGO)
 	rm -rf $(STAGE)
 	@mkdir -p $(STAGE)/app
 	@test -f $(ELNINO_DIR)/index.html || (echo "Missing ElNino mirror: $(ELNINO_DIR)" >&2; exit 1)
+	@test -f $(ELNINO_FAST_DIR)/index.html || (echo "Missing ElNino fast mirror: $(ELNINO_FAST_DIR)" >&2; exit 1)
 	cp frontend/installer-page/index.html $(INSTALLER_LOGO) $(STAGE)/
 	cp frontend/pointer/index.html $(STAGE)/app/index.html
 	@mkdir -p $(STAGE)/elnino
 	cp -R $(ELNINO_DIR)/. $(STAGE)/elnino/
 	# ElNino's listener must understand the browser POST handoff as well.
 	cp build/deps/elfldr.elf $(STAGE)/elnino/elfldr.elf
+	# Second mirror: the faster fork, same offline POST handoff and patched elfldr.
+	@mkdir -p $(STAGE)/elnino-fast
+	cp -R $(ELNINO_FAST_DIR)/. $(STAGE)/elnino-fast/
+	cp build/deps/elfldr.elf $(STAGE)/elnino-fast/elfldr.elf
 	@echo "$(BUILD_VERSION)" > $(STAGE)/VERSION
 	$(PYTHON) tools/gen_file_registry.py $(STAGE) $(word 1,$(REGISTRY)) $(word 2,$(REGISTRY))
 

@@ -121,6 +121,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md).
 ## Credits
 
 * **[BreadJS](https://github.com/BreadJS)** & **Ascend**: [ElNino](https://github.com/BreadJS/elnino), the jailbreak chain this project caches and launches
+* **[eymenhuda](https://github.com/eymenhuda)**: [faster ElNino fork](https://github.com/eymenhuda/elnino), cached and launchable as the second chain
 * **[john-tornblom](https://github.com/john-tornblom)**: [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk/) and [elfldr](https://github.com/ps5-payload-dev/elfldr)
 * See [ps5-webkit-remote-loader](https://github.com/itsPLK/ps5-webkit-remote-loader) for runtime and toolchain credits.
 * Everyone else contributing to the PS5 homebrew scene.

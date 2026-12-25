@@ -14,11 +14,22 @@ without requiring user intervention.
 
 ## Runtime
 
-The cached tree has three parts: the installer page itself, a stable pointer
-page used as the homescreen shortcut's target, and the mirrored ElNino site
-under `/elnino/`. All of it is pre-cached via HTML5 AppCache (`cache.appcache`)
-and requested via standard relative URLs, so nothing needs the network once
-installed.
+The cached tree has four parts: the installer page itself, a stable pointer
+page used as the homescreen shortcut's target, and two mirrored ElNino sites:
+the stable [BreadJS/Ascend](https://github.com/BreadJS/elnino) chain under
+`/elnino/` and the faster [eymenhuda](https://github.com/eymenhuda/elnino) fork
+under `/elnino-fast/`. All of it is pre-cached via HTML5 AppCache
+(`cache.appcache`) and requested via standard relative URLs, so nothing needs
+the network once installed. The pointer page offers a button for each chain;
+both run fully offline and both hand off to Payload Manager the same way.
+
+The faster fork is vendored with the same offline adaptations as the stable
+mirror: its cache-busting query strings are removed so AppCache serves the
+whole chain, its upstream network payload handoff (elfldr fetching pldmgr over
+HTTP) is replaced with this project's local POST handoff (see
+`/elnino-fast/src/post-jailbreak.js`), and its prebuilt elfldr is replaced with
+this project's patched build. Its speed tuning (shorter kernel and spin waits)
+is left intact.
 
 ElNino's own `src/main.js` does the actual jailbreak: it detects firmware,
 loads the matching offset/calibration files, runs the WebKit exploit and
