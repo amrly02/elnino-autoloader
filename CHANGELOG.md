@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.1] - 2026-12-27
+
+### Dependencies
+* Updated vendored [ElNino](https://github.com/BreadJS/elnino) (stable chain) to `c8f63be`:
+  - Hardened fd-table reclaim (CPU 9 affinity pin, dual 128-page donors, 32-bit half comparisons, flat/unrolled `triggerK1` calls, and in-run retry on `P12FD_ENTRY_MISS`).
+  - Reduced WebContent memory pressure by dropping older FontRanges forge sprays (rolling 8-cycle window) and releasing `fr_spray`/`fr_keep` after handoff.
+  - Added explicit PS5 restart guidance when the FontRanges observer client is missing.
+  - Batched beacon telemetry instead of flushing on every native step, draining the ring buffer automatically when full.
+
 ## [v1.0] - 2026-12-26
 
 ### Added

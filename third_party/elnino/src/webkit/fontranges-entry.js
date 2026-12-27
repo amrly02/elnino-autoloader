@@ -2,6 +2,10 @@
 // Reads for locate_stage + the 64 KiB GOT scan + the native pivot/syscall setup
 // consume more than the old 160 P45 cycles; 256 leaves headroom without tripling canvas count.
 const FR_MAX_CYCLES = 256;
+// Rolling window of forge sprays kept alive; older ones are only needed for
+// their own P45 cycle. Keeping all ~160 cycles alive retained 100+ MB and
+// pushed WebContent into OOM once donor pages were mapped later.
+const FR_SPRAY_KEEP = 8;
 // Per-firmware constants. The 14.00 values were measured on a retail 14.00
 // console (2026-12-22) relative to the module base leaked by the corrupted
 // object's vtable; that base was cross-confirmed by two independent
@@ -176,6 +180,8 @@ function fr_sync_cycle(d) {
   } catch (e) {
     fr_log('S' + s + '-X', e.name);
   }
+  const dropIdx = s - 1 - FR_SPRAY_KEEP;
+  if (dropIdx >= 1 && fr_spray[dropIdx]) fr_spray[dropIdx].length = 0;
   return s;
 }
 
@@ -321,6 +327,7 @@ async function fr_walk_step(idx) {
     // aborted with no-observer-client whenever the CSSFontFaceSet landed in bucket
     // 5-8 by heap luck, even though it was already in the list.
     if (fr_client_index >= fr_bucket_list.length) {
+      logger.error('Observer client not found, please restart the ps5, if you reload without restarting it will not work');
       fr_abort('no-observer-client');
       return false;
     }
